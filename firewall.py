@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
@@ -186,7 +188,15 @@ def main() -> int:
         return 1
 
     if args.execute:
-        completed = subprocess.run(cmd, shell=True)
+        try:
+            argv = shlex.split(cmd, posix=(os.name != "nt"))
+        except ValueError as exc:
+            print(f"Error parsing command safely: {exc}", file=sys.stderr)
+            return 2
+        if not argv:
+            print("Error: empty command after parsing.", file=sys.stderr)
+            return 2
+        completed = subprocess.run(argv, shell=False)
         return completed.returncode
 
     return 0
